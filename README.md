@@ -22,10 +22,33 @@ rising now?
 - **Analysis:** the cleaned CSV was uploaded to [Avaloka](https://avaloka.ai) and
   interrogated with eight questions (yearly trend; sectors by money vs deals; sector
   share shift; cities; stage medians; lead investors; momentum; anomalies).
-  Session screenshots are in `screenshots/`.
+  Live analysis: <https://app.avaloka.ai/analysis?aid=55f96ffe-11d9-46d2-a046-c08b1b6774fc>
+  (12 Dec 2026 session, account mohitgautam1506).
 - **Verification:** every headline number was recomputed independently with pandas
   (`analysis.py`, runnable against the included CSV). The report uses the verified
   numbers; the verification table below records how Avaloka's answers compared.
+
+## The Avaloka session (12 December 2026)
+
+The cleaned CSV (5,006 rows × 12 columns; Avaloka classified it Finance/Venture
+Capital, readiness 78/100) was uploaded to Avaloka and interrogated with eight
+questions, in order: (Q1) funding and deals by year; (Q2) sectors by money vs by
+deal count; (Q3) sector share shift 2020–2021 vs 2023–2025; (Q4) city
+concentration; (Q5) median round by stage; (Q6) lead investors by deals and
+dollars; (Q7) sector momentum 2024–2025 vs 2022–2023; (Q8) anomalies and data
+gaps. Analysis: <https://app.avaloka.ai/analysis?aid=55f96ffe-11d9-46d2-a046-c08b1b6774fc>
+
+What Avaloka found, in brief: funding peaked in 2021 ($13.22B, 666 deals) and
+fell to an $8.64B winter in 2023; Consumer leads sectors by money ($20.75B) while
+its funding share collapsed after the winter (about 32% → about 16%) as Retail,
+Fintech, Energy Tech and Education gained; four metros hold 79.2% of disclosed
+funding with Bengaluru alone at $27.28B; median rounds step up by stage (Seed
+$1M to Series D $42M); angel networks lead deal counts while global funds lead
+dollars; healthcare and high-tech deal counts grew while most large sectors
+shrank; and four separate $1B rounds sit on top of the dataset. Every one of
+those claims was then checked independently — see Verification. Where Avaloka
+and the check disagree, this report uses the checked number and says why.
+
 
 ## Findings
 
@@ -133,11 +156,47 @@ consumer/fintech complex that led the last cycle.
 
 ## Verification
 
-Every number above was recomputed from the included CSV with `analysis.py`.
-Avaloka's session answers are recorded against the independent check below;
-where they differed, the pandas number is used and the difference noted.
+Every number above was recomputed from the included CSV with `analysis.py`
+(pandas, all disclosed amounts). Avaloka's session answers are recorded against
+that independent check below; where they differed, the pandas number is used.
 
-<!-- VERIFICATION_TABLE -->
+| Question | Avaloka | Independent check (used here) | Verdict |
+|---|---|---|---|
+| Q1 yearly funding | 2021 $13.218B peak; 2022 $11.307B; 2023 $8.635B | $13.23B; $11.81B; $8.71B | Shape and peak correct; totals understated (see note 1) |
+| Q2 sectors | Consumer $20.748B/867; Retail $12.221B; Fintech $10.979B/593 | $20.94B/867; $12.61B/535; $11.18B/574 | Top-3 ranking correct; taxonomy remapped below that (note 2) |
+| Q3 share shift | Consumer −16.2pp; Retail +6.3pp; Fintech +3.6pp | 32.2%→16.1%; 6.4%→12.6%; 9.2%→12.6% | Correct |
+| Q4 cities | Bengaluru $27.283B/1,465; top-4 79.18% of funding | $27.28B/1,465; 79.2% | Exact |
+| Q5 stage medians | Seed $1M; A $5M; B $11.5M; "Undisclosed" $71.69B/3,087 | $1.0M; $5.5M; $13.6M; $46.41B/1,656 | Ladder correct; medians low; bucketing (note 3) |
+| Q6 lead investors | Inflection Point 66; "LetsVenture 57"; "Accel 39" | IPV 66; Venture Catalysts 57; Sequoia Capital 39 | Counts right, several names wrong (note 4) |
+| Q7 momentum | High Tech, Healthcare up; most large sectors down | Healthcare +56%, High Tech +32%, Life Sciences +25% | Direction correct, counts approximate |
+| Q8 anomalies | Four $1B rounds; 63 rows missing keys; readiness 78/100 | Confirmed exactly | Correct |
+
+Why the differences happened — each one traced to a specific cause, not guessed:
+
+1. **A hidden filter.** Avaloka's Q1 yearly sums match, to the digit, sums over
+   rows with `amount_status = 'verified'` only. That silently excluded 71
+   `unchecked` rounds carrying $0.92B of disclosed amounts ($0.50B in 2022
+   alone). The same filter explains its Q2/Q3 totals. Q4 city totals used all
+   disclosed amounts — filtering was inconsistent across questions.
+2. **Sector labels were regrouped** in Avaloka's analysis plan: Fintech gained
+   19 deals, Food & Agri Tech lost 90, and groupings like "Emerging Tech"
+   (273 deals) and "Enterprise Tech" (242) appear that do not exist as labels
+   in the data. Below the top three, Q2 is not comparable label-for-label.
+3. **"Undisclosed" stage was a bucket, not a label.** $71.69B / 3,087 deals is
+   exactly every round whose stage is not Seed/Series A/B/C/D — Pre-Seed,
+   Angel, Debt, Strategic and Series E–H swept in. The actual Undisclosed
+   label is 1,656 deals / $46.41B. Its Series A/B/C medians also run low
+   ($5M/$11.5M/$25M vs $5.5M/$13.6M/$26.5M disclosed-only).
+4. **Investor names shifted against their counts** in Q6 (57 is Venture
+   Catalysts, not LetsVenture; 39 is Sequoia Capital, not Accel; "AngelList
+   India 26" matches no rows — 26 is Nexus Venture Partners). Counts and the
+   angel-vs-global pattern were right.
+5. **Narratives sometimes contradicted Avaloka's own tables** — Q2's text
+   claimed Retail leads by money and deals (its table shows Consumer), and
+   Q4's text top-3 shares (67.5%/70.6%) contradict its table (top-4 79.18%).
+   Avaloka's built-in claim-check flagged several of these during the session,
+   which is genuinely useful — but the tables, not the prose, are what to trust.
+
 
 ## Takeaways
 
@@ -166,6 +225,11 @@ where they differed, the pandas number is used and the difference noted.
   vs "Consumer Goods" are distinct labels); shares inherit that taxonomy.
 - This is one dataset's view of announced rounds, not a census of Indian
   startup funding; unannounced rounds are absent by construction.
+- Avaloka's own answers carry the caveats in Verification: a verified-only
+  amount filter in some questions, regrouped sector labels, a bucketed
+  "Undisclosed" stage, shifted investor names, and occasional
+  narrative-vs-table mismatches (some caught by its claim-check warnings).
+  Headline numbers here are the independently recomputed ones.
 
 ## Reproduce it
 
@@ -176,5 +240,5 @@ python analysis.py            # prints every headline number as JSON
 
 - `data/indian_startup_funding.csv` — cleaned dataset (5,006 rows)
 - `charts/` — report charts, drawn from the verified numbers
-- `screenshots/` — Avaloka session evidence
+- Avaloka session: <https://app.avaloka.ai/analysis?aid=55f96ffe-11d9-46d2-a046-c08b1b6774fc>
 - `report.pdf` — this report as a PDF
